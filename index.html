@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号密码管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: #121212;
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4fc3f7;
+        }
+        .tool-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            flex: 1;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            background: #1e1e1e;
+            color: #fff;
+        }
+        .add-btn {
+            padding: 12px 20px;
+            background: #2196f3;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .add-btn:hover {
+            background: #42a5f5;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1e1e1e;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        th {
+            background: #2196f3;
+            padding: 14px;
+            text-align: left;
+        }
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #333;
+        }
+        tr:hover {
+            background: #2a2a2a;
+        }
+        .copy-btn {
+            padding: 6px 10px;
+            background: #4fc3f7;
+            border: none;
+            border-radius: 5px;
+            color: #000;
+            cursor: pointer;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .del-btn {
+            padding: 6px 10px;
+            background: #f44336;
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: #81d4fa; }
+        .del-btn:hover { background: #ef5350; }
+        .tip {
+            margin-top: 10px;
+            color: #999;
+            font-size: 14px;
+        }
+        /* 添加弹窗 */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-content {
+            background: #1e1e1e;
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 450px;
+        }
+        .modal-content h3 {
+            margin-bottom: 15px;
+            color: #4fc3f7;
+        }
+        .modal-content input {
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border: none;
+            background: #2a2a2a;
+            color: #fff;
+            outline: none;
+        }
+        .modal-btns {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .modal-btns button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-save { background: #2196f3; color: #fff; }
+        .btn-cancel { background: #666; color: #fff; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 class="title">账号密码管理系统</h1>
+
+    <div class="tool-bar">
+        <input type="text" class="search-box" id="search" placeholder="搜索邮箱/密码/类型/备注...">
+        <button class="add-btn" id="addBtn">+ 添加数据</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>邮箱</th>
+                <th>密码</th>
+                <th>类型</th>
+                <th>备注</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="dataTable"></tbody>
+    </table>
+
+    <div class="tip">提示：数据仅保存在本地，刷新/关闭页面不会丢失，不会上传任何服务器。</div>
+</div>
+
+<!-- 添加弹窗 -->
+<div class="modal" id="addModal">
+    <div class="modal-content">
+        <h3>添加账号数据</h3>
+        <input type="text" id="newEmail" placeholder="邮箱">
+        <input type="text" id="newPwd" placeholder="密码">
+        <input type="text" id="newType" placeholder="类型（蓝图/钥匙/材料等）">
+        <input type="text" id="newNote" placeholder="备注">
+        <div class="modal-btns">
+            <button class="btn-cancel" id="cancelAdd">取消</button>
+            <button class="btn-save" id="saveAdd">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// 初始数据
+const defaultData = [
+    { email: "gyk742@outlook.com", pwd: "fkmw5815", type: "蓝图", note: "蓝图不全" },
+    { email: "egv479@outlook.com", pwd: "glhf5978", type: "小材料", note: "有精加工" },
+    { email: "mqw865@outlook.com", pwd: "kwvf2873", type: "钥匙", note: "钥匙不全" },
+    { email: "lampherehenington877@hotmail.com", pwd: "RsvbV76W", type: "大材料", note: "满仓" },
+    { email: "PennyWilliams4402@outlook.com", pwd: "icaeapya9635", type: "本体", note: "JC" },
+    { email: "GoombiAntoniotti55@outlook.com", pwd: "0jdFNJ54", type: "蓝图", note: "蓝图很全" },
+    { email: "ZerpheyHartlen3491@outlook.com", pwd: "8DkfyWi75CTT", type: "钥匙2", note: "全钥匙" },
+    { email: "RoethleUrsa4914@outlook.com", pwd: "4GL110bsxFpS", type: "未知", note: "" },
+    { email: "KraetschRadziewicz7277@outlook.com", pwd: "1FscIqyoU", type: "未知", note: "" },
+    { email: "NelmesKassandra904@outlook.com", pwd: "tYA8W1LtQCuU", type: "", note: "" },
+    { email: "RositaMora9054@outlook.com", pwd: "KTQwDVS8", type: "", note: "" },
+    { email: "KearseyHaley98@outlook.com", pwd: "XU5Rpklml", type: "", note: "" },
+    { email: "StanislawDanco4815@outlook.com", pwd: "1rUozila", type: "", note: "" },
+    { email: "BuckhanonBealer561@outlook.com", pwd: "H5e7hky3", type: "", note: "" },
+    { email: "HosmanVeronica1780@outlook.com", pwd: "4nQwbYn93S", type: "", note: "" },
+    { email: "SaccucciJaques654@outlook.com", pwd: "ql5RFM5jB6j", type: "", note: "" },
+    { email: "CroakSerratore2250@outlook.com", pwd: "QowgVU0kYXQ5", type: "", note: "" },
+    { email: "KazemiCertosimo175@outlook.com", pwd: "sMZ7SbGSJj", type: "", note: "" },
+    { email: "BahlmannKveen2096@outlook.com", pwd: "fc3eRI3r8uG", type: "", note: "" },
+    { email: "DenisonMcneff6824@outlook.com", pwd: "JW2kNd8i1G3", type: "", note: "" },
+    { email: "PosthumaClabough7136@outlook.com", pwd: "jB5dR18S5", type: "", note: "" },
+    { email: "FrascoHouchins9483@outlook.com", pwd: "w4FbiZ8kR", type: "", note: "" },
+    { email: "FichtKarina93@outlook.com", pwd: "8cJQj49fnymm", type: "", note: "" },
+    { email: "MaliskaSchlenger421@outlook.com", pwd: "MUgz144RUY", type: "", note: "" },
+    { email: "CheryleEsquirel25@outlook.com", pwd: "d2EApW2a0", type: "", note: "" }
+];
+
+// 本地存储
+let data = JSON.parse(localStorage.getItem("accountData")) || defaultData;
+
+function saveData() {
+    localStorage.setItem("accountData", JSON.stringify(data));
+}
+
+// 渲染
+function renderTable(list) {
+    const tbody = document.getElementById("dataTable");
+    tbody.innerHTML = "";
+    list.forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${idx + 1}</td>
+            <td>${item.email}</td>
+            <td>${item.pwd}</td>
+            <td>${item.type || "-"}</td>
+            <td>${item.note || "-"}</td>
+            <td>
+                <button class="copy-btn" data-type="email" data-val="${item.email}">复制邮箱</button>
+                <button class="copy-btn" data-type="pwd" data-val="${item.pwd}">复制密码</button>
+                <button class="del-btn" data-idx="${idx}">删除</button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    // 复制
+    document.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const val = btn.dataset.val;
+            navigator.clipboard.writeText(val).then(() => {
+                btn.textContent = "已复制";
+                setTimeout(() => {
+                    btn.textContent = btn.dataset.type === "email" ? "复制邮箱" : "复制密码";
+                }, 1000);
+            });
+        });
+    });
+
+    // 删除
+    document.querySelectorAll(".del-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            if (!confirm("确定删除这条数据？")) return;
+            const idx = btn.dataset.idx;
+            data.splice(idx, 1);
+            saveData();
+            renderTable(data);
+        });
+    });
+}
+
+// 搜索
+document.getElementById("search").addEventListener("input", e => {
+    const kw = e.target.value.toLowerCase();
+    const filtered = data.filter(item =>
+        item.email.toLowerCase().includes(kw) ||
+        item.pwd.toLowerCase().includes(kw) ||
+        (item.type && item.type.toLowerCase().includes(kw)) ||
+        (item.note && item.note.toLowerCase().includes(kw))
+    );
+    renderTable(filtered);
+});
+
+// 添加弹窗
+const addModal = document.getElementById("addModal");
+document.getElementById("addBtn").onclick = () => addModal.style.display = "flex";
+document.getElementById("cancelAdd").onclick = () => {
+    addModal.style.display = "none";
+    clearAddForm();
+};
+
+function clearAddForm() {
+    document.getElementById("newEmail").value = "";
+    document.getElementById("newPwd").value = "";
+    document.getElementById("newType").value = "";
+    document.getElementById("newNote").value = "";
+}
+
+// 保存添加
+document.getElementById("saveAdd").onclick = () => {
+    const email = document.getElementById("newEmail").value.trim();
+    const pwd = document.getElementById("newPwd").value.trim();
+    if (!email || !pwd) {
+        alert("邮箱和密码不能为空！");
+        return;
+    }
+    data.push({
+        email,
+        pwd,
+        type: document.getElementById("newType").value.trim(),
+        note: document.getElementById("newNote").value.trim()
+    });
+    saveData();
+    addModal.style.display = "none";
+    clearAddForm();
+    renderTable(data);
+};
+
+// 初始化
+renderTable(data);
+</script>
+</body>
+</html>
